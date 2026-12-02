@@ -1,9 +1,43 @@
 # ASMT-CC-plugin
 
 A Claude Code plugin marketplace (`effectz`) containing one plugin, `asmt` —
-the Effectz.AI standard AI-assisted development workflow. It is a fork of
-[Superpowers](https://github.com/obra/superpowers) 7.0.2 (MIT) under ASMT
-command names, plus a verification gate and a PR guard.
+the Effectz.AI standard AI-assisted development workflow. Same `/asmt:*`
+commands as v1, with a lighter flow: a real design conversation, small tasks,
+subagent builds, and far fewer commits, tests and spec files.
+
+## The flow
+
+![The ASMT flow: /asmt:spec, /asmt:plan, /asmt:build, /asmt:verify, /asmt:land, then squash merge. /asmt:debug, /asmt:worktrees and /asmt:parallel any time.](docs/img/flow.svg)
+
+| Step | What it does | What it leaves behind |
+|---|---|---|
+| `/asmt:spec` | Reads the code, asks only questions that change what gets built, offers 2–3 approaches with a pick. Short design for a small change, full design plus a reviewer check for a project. You approve it; nothing is built before that. | `design.md` in `.asmt/work/<topic>/` — not committed |
+| `/asmt:plan` | Small tasks with exact files, names and test steps. Tests only where the `tests` mode says so; untested work gets a *Check by hand* line. No docs task unless the design asks. | `plan.md` — not committed |
+| `/asmt:build` | Per task: failing test, code, passing test, commit. Comments say why, never ticket ids. Progress is kept so a new session resumes. | One commit per task, plus review fixes |
+| `/asmt:verify` | Clean tree, then `asmt-gate run`. Writes a receipt for HEAD and quotes its last line. | `.asmt/receipts/<sha>.json` — ignored |
+| `/asmt:land` | Gates, pushes, opens the PR. PR body: summary, *Check by hand* checklist, and the design (with `docs: pr`). Suggests squash merge, deletes the topic folder. | One PR, one commit on `main` |
+
+Any time: `/asmt:debug` (root cause before fixing), `/asmt:worktrees`
+(isolated checkout), `/asmt:parallel` (independent problems across agents),
+`/asmt:review` (get a review, or act on PR feedback), `/asmt:tdd`.
+
+Opening a PR (`gh pr create`) is blocked until HEAD has a passing gate receipt.
+
+## How `/asmt:build` runs
+
+`/asmt:plan` asks which mode to use when it hands over.
+
+![The /asmt:build loop: task brief, implementer subagent, task reviewer with a capped fix loop, next task, repeated per task, then a whole-branch review before /asmt:land.](docs/img/build.svg)
+
+- **Subagent mode** (thorough): a fresh implementer gets one task's brief and
+  nothing else, a fresh reviewer checks it against the plan, the `tests` mode
+  and the comment rule, and a fix loop runs until it is clean. After the last
+  task one reviewer reads the whole branch.
+- **Inline mode** (cheaper): the session builds every task itself; only the
+  final whole-branch review is fresh.
+
+Both keep the same progress ledger, so a build can switch modes or resume
+after a break.
 
 ## Install
 
@@ -12,41 +46,40 @@ claude plugin marketplace add effectz-ai/asmt-cc-plugin
 claude plugin install asmt@effectz --scope project
 ```
 
-## Commands
+## Update
 
-| Command | What it does |
-|---|---|
-| `/asmt:spec` | Talk the change through and write a design you approve |
-| `/asmt:plan` | Turn the design into small tasks |
-| `/asmt:build` | Build the plan task by task (subagents, or inline) |
-| `/asmt:tdd` | Test-first, for what the repo's `tests` mode covers |
-| `/asmt:verify` | Run the gate and write a receipt for HEAD |
-| `/asmt:review` | Get the work reviewed, or act on review feedback |
-| `/asmt:land` | Open the PR with the design and the check-by-hand list |
-| `/asmt:debug` | Find the root cause before fixing |
-| `/asmt:worktrees` | Work in an isolated git worktree |
-| `/asmt:parallel` | Split independent problems across agents |
+```
+claude plugin marketplace update effectz
+claude plugin update asmt@effectz
+```
 
-The skills also fire on their own when a request matches. Opening a PR
-(`gh pr create`) is blocked until HEAD has a passing gate receipt.
+Restart Claude Code afterwards.
 
 ## Configure a target repo
 
-Every repo needs `.asmt/config.yml` at its root:
+Every repo needs `.asmt/config.yml` at its root. Set once by the team, never
+argued per card.
 
 ```yaml
 version: 2
 
-docs: pr          # pr   = design lives in .asmt/work/ and goes into the PR description
-                  # repo = design committed to docs/asmt/specs/YYYY-MM-DD-<topic>.md
-tests: focused    # strict  = test-first for every behaviour change
-                  # focused = business rules, bug fixes, branching logic; UI and glue checked by hand
-                  # light   = bug-fix regressions and money/security rules only
+docs: pr          # pr | repo
+tests: focused    # strict | focused | light
 
 verify:
   command: "npm test"      # whatever proves the repo is green
   timeout_seconds: 900
 ```
+
+| Setting | What it does |
+|---|---|
+| `docs: pr` (default) | Design stays out of git and goes into the PR description. |
+| `docs: repo` | Design committed to `docs/asmt/specs/YYYY-MM-DD-<topic>.md`. |
+| `tests: strict` | Test-first for every behaviour change. |
+| `tests: focused` (default) | Tests for business rules, bug fixes and branching logic; UI and glue checked by hand. |
+| `tests: light` | Only bug-fix regressions and money or security rules. |
+
+In every mode: one test per behaviour, at the cheapest level that proves it.
 
 Add `.asmt/receipts/` to the repo's `.gitignore`. `.asmt/work/` ignores
 itself.
@@ -54,9 +87,18 @@ itself.
 ### Moving from v1
 
 Set `version: 2`, delete `modes`, `size_classes`, `default_size_class` and
-`paths`, and add `docs` / `tests` if the defaults (`pr`, `focused`) don't
-suit. Old `specs/changes/` folders are not read by v2; delete them when you
-like.
+`paths`. A v1 config makes every skill stop and say so. Old
+`specs/changes/` folders are no longer read; delete them when you like.
+
+### Git installed with Scoop
+
+Claude Code only finds Git Bash in the standard install paths. Without it
+every ASMT hook — including the PR guard — silently does nothing. Add this
+under `env` in `~/.claude/settings.json`:
+
+```json
+"CLAUDE_CODE_GIT_BASH_PATH": "C:\\Users\\<you>\\scoop\\apps\\git\\current\\bin\\bash.exe"
+```
 
 ## Develop
 
@@ -68,4 +110,14 @@ claude --plugin-dir ./plugins/asmt
 
 ```
 tests/run-all
+```
+
+## Release
+
+Bump `version` in `plugins/asmt/.claude-plugin/plugin.json` in every release
+PR — installed copies only update when it changes. After merging:
+
+```
+claude plugin tag plugins/asmt
+git push --tags
 ```
