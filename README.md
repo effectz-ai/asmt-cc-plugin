@@ -7,15 +7,10 @@ subagent builds, and far fewer commits, tests and spec files.
 
 ## The flow
 
-```mermaid
-flowchart LR
-  spec["/asmt:spec<br/>design you approve"] --> plan["/asmt:plan<br/>small tasks"]
-  plan --> build["/asmt:build<br/>test, code, commit"]
-  build --> verify["/asmt:verify<br/>gate + receipt"]
-  verify --> land["/asmt:land<br/>PR with design + checks"]
-  land --> merge(("squash<br/>merge"))
-  build -.-> any["any time:<br/>/asmt:debug · /asmt:worktrees · /asmt:parallel"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/flow-dark.svg">
+  <img src="docs/img/flow-light.svg" alt="The ASMT flow: /asmt:spec, /asmt:plan, /asmt:build, /asmt:verify, /asmt:land, then squash merge. /asmt:debug, /asmt:worktrees and /asmt:parallel any time." width="100%">
+</picture>
 
 | Step | What it does | What it leaves behind |
 |---|---|---|
@@ -35,13 +30,10 @@ Opening a PR (`gh pr create`) is blocked until HEAD has a passing gate receipt.
 
 `/asmt:plan` asks which mode to use when it hands over.
 
-```mermaid
-flowchart LR
-  brief["task brief"] --> impl["implementer<br/>subagent"] --> rev["task<br/>reviewer"]
-  rev -- issues --> fix["fix loop<br/>(capped)"] --> rev
-  rev -- clean --> next["next task"] --> brief
-  next -. last task done .-> final["whole-branch<br/>review"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/build-dark.svg">
+  <img src="docs/img/build-light.svg" alt="The /asmt:build loop: task brief, implementer subagent, task reviewer with a capped fix loop, next task, repeated per task, then a whole-branch review before /asmt:land." width="100%">
+</picture>
 
 - **Subagent mode** (thorough): a fresh implementer gets one task's brief and
   nothing else, a fresh reviewer checks it against the plan, the `tests` mode
