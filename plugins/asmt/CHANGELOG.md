@@ -2,7 +2,7 @@
 
 ## 2.0.0
 
-The workflow is now a fork of Superpowers 7.0.2 under ASMT command names.
+The workflow is rebuilt under the same ASMT command names.
 v1 produced too many commits, tests, spec files and comments; v2 keeps
 planning state out of git and sets test volume per repo.
 
