@@ -7,10 +7,7 @@ subagent builds, and far fewer commits, tests and spec files.
 
 ## The flow
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/flow-dark.svg">
-  <img src="docs/img/flow-light.svg" alt="The ASMT flow: /asmt:spec, /asmt:plan, /asmt:build, /asmt:verify, /asmt:land, then squash merge. /asmt:debug, /asmt:worktrees and /asmt:parallel any time." width="100%">
-</picture>
+![The ASMT flow: /asmt:spec, /asmt:plan, /asmt:build, /asmt:verify, /asmt:land, then squash merge. /asmt:debug, /asmt:worktrees and /asmt:parallel any time.](docs/img/flow.svg)
 
 | Step | What it does | What it leaves behind |
 |---|---|---|
@@ -30,10 +27,7 @@ Opening a PR (`gh pr create`) is blocked until HEAD has a passing gate receipt.
 
 `/asmt:plan` asks which mode to use when it hands over.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/build-dark.svg">
-  <img src="docs/img/build-light.svg" alt="The /asmt:build loop: task brief, implementer subagent, task reviewer with a capped fix loop, next task, repeated per task, then a whole-branch review before /asmt:land." width="100%">
-</picture>
+![The /asmt:build loop: task brief, implementer subagent, task reviewer with a capped fix loop, next task, repeated per task, then a whole-branch review before /asmt:land.](docs/img/build.svg)
 
 - **Subagent mode** (thorough): a fresh implementer gets one task's brief and
   nothing else, a fresh reviewer checks it against the plan, the `tests` mode
